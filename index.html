@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simulador FSP</title>
+    <style>
+      :root {
+        --bg: #f6f4ee;
+        --ink: #1d1d1b;
+        --card: #fff;
+        --line: #c9c4b4;
+        --btn: #26323a;
+        --bi: #fff;
+        --warn: #8a1c1c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #181816;
+          --ink: #ecebe6;
+          --card: #232321;
+          --line: #47453f;
+          --btn: #e8e6df;
+          --bi: #1d1d1b;
+          --warn: #f0a3a3;
+        }
+      }
+      body {
+        font:
+          16px/1.55 Georgia,
+          serif;
+        background: var(--bg);
+        color: var(--ink);
+        margin: 0;
+      }
+      main {
+        max-width: 740px;
+        margin: 0 auto;
+        padding: 16px;
+      }
+      h1 {
+        font-size: 1.5rem;
+        margin: 0.4em 0;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 1em 0 0.3em;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 14px 16px;
+        margin: 12px 0;
+      }
+      button {
+        background: var(--btn);
+        color: var(--bi);
+        border: 0;
+        border-radius: 6px;
+        padding: 10px 16px;
+        font: inherit;
+        cursor: pointer;
+        margin: 2px 2px 2px 0;
+      }
+      button.s {
+        background: transparent;
+        color: var(--ink);
+        border: 1px solid var(--line);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      textarea,
+      input[type="password"] {
+        width: 100%;
+        box-sizing: border-box;
+        font: inherit;
+        padding: 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--ink);
+      }
+      label {
+        display: block;
+        margin: 10px 0 3px;
+        font-weight: 700;
+      }
+      label.r {
+        font-weight: 400;
+        margin: 4px 0;
+      }
+      .top {
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 700;
+      }
+      .warn {
+        color: var(--warn);
+        font-weight: 700;
+      }
+      small {
+        opacity: 0.8;
+      }
+      li {
+        margin: 3px 0;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="msg" class="warn" role="alert"></div>
+      <div id="app"></div>
+    </main>
+    <script>
+      const API_URL =
+        "https://script.google.com/macros/s/AKfycbyxqp8VsPlivgLxsklInyDeJzDBu7ip3pDAD5KeQvABJ8Wtn5nxP5SBwqWu-TpN7z2O/exec";
+      const RESPONSABLE = " Diana Gayol";
+      const $ = (s) => document.querySelector(s),
+        app = $("#app");
+      let code = "",
+        S = null,
+        deadline = 0,
+        tick = null,
+        meta = {},
+        pack = null;
+      const esc = (t) =>
+        String(t == null ? "" : t).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      const ERR = {
+        codigo_invalido: "Código no válido.",
+        consentimiento_pendiente: "Falta aceptar el consentimiento.",
+        sin_casos: "No hay casos cargados para ese tipo de paciente.",
+        sesion_cerrada: "La sesión ya está cerrada.",
+        faltan_obligatorios: "Faltan respuestas obligatorias.",
+        texto_vacio: "Escribe algo antes de enviar.",
+      };
+      function msg(t) {
+        $("#msg").textContent = t || "";
+      }
+      function render(h) {
+        clearInterval(tick);
+        msg("");
+        app.innerHTML = h;
+        window.scrollTo(0, 0);
+      }
+      async function call(a, d, btn) {
+        if (btn) btn.disabled = true;
+        try {
+          const r = await (
+            await fetch(API_URL, {
+              method: "POST",
+              body: JSON.stringify(
+                Object.assign({ codigo: code, accion: a }, d || {}),
+              ),
+            })
+          ).json();
+          if (btn) btn.disabled = false;
+          if (!r.ok && !r.tiempo_agotado && r.error !== "tiempo_agotado")
+            msg(ERR[r.error] || "Error: " + r.error);
+          return r;
+        } catch (e) {
+          if (btn) btn.disabled = false;
+          msg("Sin conexión con el servidor. Reintenta.");
+          return { ok: false, error: "red" };
+        }
+      }
+      const radios = (n, items) =>
+        items
+          .map(
+            (x, i) =>
+              `<label class="r"><input type="radio" name="${n}" value="${x[0]}"${i ? "" : " checked"}> ${x[1]}</label>`,
+          )
+          .join("");
+      const val = (n) =>
+        (document.querySelector(`input[name=${n}]:checked`) || {}).value;
+
+      function vLogin() {
+        render(
+          `<h1>Simulador de Fachsprachprüfung</h1><div class="card"><label for="c">Código de acceso</label><input id="c" type="password" autocomplete="off"><p><button id="go">Ingresar</button></p></div>`,
+        );
+        $("#go").onclick = async (e) => {
+          code = $("#c").value.trim();
+          if (!code) return;
+          const r = await call("login", {}, e.target);
+          if (!r.ok) {
+            code = "";
+            return;
+          }
+          if (!r.consentimiento_ok) return vConsent();
+          route(r.sesion_pendiente);
+        };
+      }
+      function route(p) {
+        if (!p) return vSetup();
+        S = p;
+        if (p.estado === "cerrada") return vMeta();
+        if (p.minutos_restantes <= 0) return vCierre(true);
+        vChat();
+      }
+      function vConsent() {
+        render(`<h1>Consentimiento informado</h1><div class="card">
+<p><b>1. Qué es esta herramienta.</b> Es una aplicación de práctica para la Fachsprachprüfung (examen de idioma médico) en Alemania. No es un examen oficial ni garantiza resultados. Los pacientes y los casos son ficticios y fueron generados con inteligencia artificial, por lo que pueden contener errores clínicos o lingüísticos. No deben usarse como guía para atender pacientes reales.</p>
+<p><b>2. Responsable.</b> ${esc(RESPONSABLE)}, desarrolladora de la aplicación. Contacto: ariadna.redes.de.aprendizaje@gmail.com.</p>
+<p><b>3. Qué datos se guardan.</b> Tu código de acceso (sin nombre ni correo), la versión del consentimiento aceptado, tus elecciones (tipo de paciente y nivel), los textos de tus sesiones (transcripción de la anamnesis y de la presentación oral del caso), las devoluciones y puntuaciones, tus respuestas a las preguntas de reflexión, los Arztbriefe que escribas y sus correcciones, y datos técnicos del uso (modelo y cantidad de texto procesado). No se guarda audio.</p>
+<p><b>4. Con quién se comparten.</b> Los textos de tus sesiones se envían a OpenAI para generar las respuestas del paciente, del Oberarzt y las evaluaciones. Según las condiciones de su API, OpenAI no usa esos datos para entrenar sus modelos por defecto y puede conservarlos hasta 30 días para monitoreo de abuso. OpenAI puede procesar estos datos en servidores ubicados fuera de Europa, incluidos los de Estados Unidos. Si usas la voz, el reconocimiento de voz lo hace tu navegador; en Chrome, el audio lo procesa Google. Ese audio no llega a esta aplicación. Tus datos se almacenan en Supabase, región Frankfurt (Alemania).</p>
+<p><b>5. Quién puede ver tus resultados.</b> Ningún docente ni tercero. Tu interacción es solo entre tú y la aplicación. La persona responsable puede acceder a los datos para mantenimiento y evaluación del piloto.</p>
+<p><b>6. Alcance de las puntuaciones.</b> Las puntuaciones y comentarios los genera una inteligencia artificial. Son orientativos y no equivalen a la evaluación de un examinador.</p>
+<p><b>7. Informe descargable.</b> Al terminar un ciclo puedes descargar un informe en formato .txt con la especialidad del caso, tus transcripciones, tus Arztbriefe y sus correcciones, tus respuestas a las preguntas de reflexión, las devoluciones y las puntuaciones. El archivo queda en tu dispositivo y tú eres responsable de su custodia.</p>
+<p><b>8. Participación voluntaria y retiro.</b> Tu participación es voluntaria. Puedes retirarte en cualquier momento y pedir que se borren todos los datos asociados a tu código escribiendo a ariadna.redes.de.aprendizaje@gmail.com.</p>
+<p><b>9. Aceptación.</b></p>
+<label class="r"><input type="checkbox" id="ok"> He leído esta información y acepto participar en el piloto y el tratamiento de mis datos como se describe.</label>
+<p><button id="go">Continuar</button></p></div>`);
+        $("#go").onclick = async (e) => {
+          if (!$("#ok").checked) return msg("Marca la casilla para continuar.");
+          const r = await call("consentimiento", { acepto: true }, e.target);
+          if (r.ok) vSetup();
+        };
+      }
+      function vSetup() {
+        render(
+          `<h1>Nueva sesión</h1><div class="card"><b>Tipo de paciente</b>${radios(
+            "t",
+            [
+              ["consultorio", "Consultorio (15 minutos)"],
+              ["urgencias", "Urgencias (10 minutos)"],
+            ],
+          )}<p></p><b>Nivel</b>${radios("n", [
+            ["basico", "Básico"],
+            ["intermedio", "Intermedio"],
+            ["avanzado", "Avanzado"],
+          ])}<p><button id="go">Iniciar</button></p><small>El paciente responde en alemán. Tú hablas primero.</small></div>`,
+        );
+        $("#go").onclick = async (e) => {
+          const r = await call(
+            "iniciar",
+            { tipo_paciente: val("t"), nivel: val("n") },
+            e.target,
+          );
+          if (r.ok) {
+            S = r;
+            vChat();
+          } else if (r.error === "sesion_pendiente" && r.sesion)
+            route(r.sesion);
+        };
+      }
+      const LAB = {
+        motivo_consulta: "Vorstellungsgrund",
+        edad: "Alter",
+        genero: "Geschlecht",
+        antecedentes: "Vorerkrankungen",
+        sintomas: "Beschwerden",
+        operaciones: "Operationen",
+        origen_sintomas: "Entstehung",
+        estado_conciencia: "Bewusstsein",
+        acompanante: "Begleitperson",
+      };
+      const AYUDA = {
+        med: {
+          Kardiologie:
+            "Antihypertensiva; ACE-Hemmer; AT1-Antagonisten (Sartane); Betablocker; Kalziumantagonisten; Diuretika; Nitrate; Antiarrhythmika; Herzglykoside; Vasodilatatoren; Lipidsenker (Statine); Thrombozytenaggregationshemmer; Antikoagulantien",
+          "Pneumologie, HNO":
+            "Bronchodilatatoren; Inhalative Kortikoide; Sekretolytika; Antitussiva; Antihistaminika; Ohrentropfen",
+          Gastroenterologie:
+            "Antazida; Protonenpumpenhemmer (PPI); Spasmolytika; Prokinetika; Antiemetika; Antidiarrhoika; Laxantien; Cholagoga",
+          "Endokrinologie, Stoffwechsel":
+            "Insulinpräparate; Orale Antidiabetika; Schilddrüsenmedikamente; Hormonpräparate; Kortikoide; Osteoporosemittel; Elektrolytpräparate; Vitamine; Eisenpräparate",
+          "Neurologie, Psychiatrie":
+            "Antikonvulsiva; Antiparkinsonmittel; Psychopharmaka; Antidepressiva; Neuroleptika; Anxiolytika; Sedativa; Hypnotika",
+          "Schmerz, Rheumatologie":
+            "Analgetika; Opioide; NSAR; Antirheumatika; Muskelrelaxantien; Antipyretika",
+          "Infektiologie, Onkologie":
+            "Antibiotika; Antimykotika; Virostatika; Vakzine; Immunsuppressiva; Zytostatika",
+          Dermatologie:
+            "Dermatika (Salben, Cremes); Topische Kortikoide; Topische Antimykotika; Topische Antibiotika",
+          Sonstige:
+            "Ophthalmika (Augentropfen, Augensalben); Urologika; Kontrazeptiva; Lokalanästhetika",
+        },
+        stu: {
+          Labor:
+            "Blutbild (BB) und Differenzialblutbild; CRP, BSG, Procalcitonin; Elektrolyte (Na, K, Ca); Nierenwerte (Kreatinin, Harnstoff); Leberwerte (GOT, GPT, GGT, AP, Bilirubin); Lipase, Amylase; Blutzucker, HbA1c; Gerinnung (Quick, INR, PTT), D-Dimere; Troponin, CK, CK-MB, BNP, NT-proBNP; TSH; Blutgasanalyse (BGA), Laktat; Urinstatus, Urinkultur; Blutkulturen; Stuhlprobe (Hämoccult); Schwangerschaftstest",
+          Funktion:
+            "EKG, Langzeit-EKG, Belastungs-EKG; Echokardiographie; Lungenfunktion (Spirometrie); Pulsoxymetrie",
+          "Sonographie, Endoskopie":
+            "Sonographie Abdomen; Sonographie Schilddrüse; Duplexsonographie; Gastroskopie (ÖGD); Koloskopie; Bronchoskopie",
+          Radiologie:
+            "Röntgen-Thorax; Röntgen Abdomen; Röntgen Skelett und Gelenke; CT Schädel, Thorax, Abdomen; MRT; Angiographie und Koronarangiographie; Mammographie; Szintigraphie",
+        },
+      };
+      function vChat() {
+        deadline = Date.now() + S.minutos_restantes * 60000;
+        const ex = S.explicitos || {};
+        const rows = Object.keys(ex)
+          .map(
+            (k) =>
+              `<div><b>${LAB[k] || esc(k)}:</b> ${ex[k] === "SIN DATOS" ? "keine Angaben" : esc(ex[k])}</div>`,
+          )
+          .join("");
+        render(`<div class="top"><span>Fall und Patient sind fiktiv</span><span id="clock"></span></div>
+<div class="card"><b>${esc(S.nombre)}</b>${rows}</div>
+<div class="card" aria-live="polite"><b>Patient:</b> <span id="pat"><i>Beginnen Sie das Gespräch.</i></span></div><div id="stu"></div>
+<div class="card"><label for="u">Ihre Äußerung</label><textarea id="u" rows="3"></textarea>
+<p><button id="send">Senden</button><button class="s" id="med">Medikamente</button><button class="s" id="sty">Untersuchungen</button><button class="s" id="end">Beenden</button></p><div id="aid"></div></div>`);
+        const upd = () => {
+          const left = deadline - Date.now();
+          if (left <= 0) {
+            clearInterval(tick);
+            return vCierre(true);
+          }
+          const m = Math.floor(left / 60000),
+            s = Math.floor((left % 60000) / 1000);
+          const c = $("#clock");
+          c.textContent = m + ":" + String(s).padStart(2, "0");
+          c.className = left <= 300000 ? "warn" : "";
+        };
+        upd();
+        tick = setInterval(upd, 1000);
+        const aid = (k) => {
+          const o = AYUDA[k];
+          $("#aid").innerHTML =
+            '<div class="card"><small>' +
+            Object.keys(o)
+              .map((g) => "<b>" + g + ":</b> " + o[g])
+              .join("<br>") +
+            "</small></div>";
+        };
+        $("#med").onclick = () => aid("med");
+        $("#sty").onclick = () => aid("stu");
+        $("#end").onclick = () => {
+          if (
+            confirm(
+              "¿Terminar la conversación y pasar al cierre? No podrás volver.",
+            )
+          )
+            vCierre(false);
+        };
+        $("#send").onclick = async (e) => {
+          const t = $("#u").value.trim();
+          if (!t) return;
+          const r = await call(
+            "turno",
+            { sesion_id: S.sesion_id, texto: t },
+            e.target,
+          );
+          if (r.tiempo_agotado) return vCierre(true);
+          if (r.ok) {
+            $("#pat").textContent = r.respuesta;
+            $("#u").value = "";
+            if (r.tarjeta_estudios)
+              $("#stu").innerHTML =
+                '<div class="card"><b>Unterlagen</b><ul>' +
+                r.tarjeta_estudios
+                  .map(
+                    (x) =>
+                      "<li><b>" +
+                      esc(x.estudio) +
+                      ":</b> " +
+                      esc(x.resultado) +
+                      "</li>",
+                  )
+                  .join("") +
+                "</ul></div>";
+          }
+        };
+      }
+      const C1 = [
+        ["diagnostico_presuntivo", "Verdachtsdiagnose"],
+        ["recomendaciones", "Empfehlungen"],
+        ["pronostico", "Prognose"],
+        ["tratamiento", "Therapie (einschließlich Medikamente)"],
+      ];
+      const C2 = [
+        ["estudios", "Untersuchungen"],
+        ["diferenciales", "Differenzialdiagnosen"],
+        ["derivacion", "Überweisung / Konsil"],
+        ["mas_datos", "Weitere Daten"],
+      ];
+      const campos = (l) =>
+        l
+          .map(
+            (x) =>
+              `<label for="f_${x[0]}">${x[1]}</label><textarea id="f_${x[0]}" rows="2"></textarea>`,
+          )
+          .join("");
+      const recoge = (l) => {
+        const o = {};
+        l.forEach((x) => {
+          const v = $("#f_" + x[0]).value.trim();
+          if (v) o[x[0]] = v;
+        });
+        return o;
+      };
+      function vCierre(late) {
+        render(
+          `<h1>Abschluss</h1>${late ? '<p class="warn">Die Zeit ist abgelaufen. Ergänzen Sie kurz Ihre Antworten.</p>' : ""}<div class="card"><b>Pflichtangaben</b>${campos(C1)}<p><button id="go">Weiter</button></p></div>`,
+        );
+        $("#go").onclick = async (e) => {
+          const r = await call(
+            "cierre",
+            { sesion_id: S.sesion_id, cierre: recoge(C1) },
+            e.target,
+          );
+          if (r.error === "tiempo_agotado") return fin();
+          if (r.ok) {
+            if (r.faltan.length) msg("Faltan: " + r.faltan.join(", "));
+            else vCierre2();
+          }
+        };
+      }
+      function vCierre2() {
+        render(
+          `<h1>Abschluss</h1><div class="card"><b>Optionale Angaben</b><br><small>Sin penalización si los dejas vacíos.</small>${campos(C2)}<p><button id="go">Abschließen</button></p></div>`,
+        );
+        $("#go").onclick = async (e) => {
+          const r = await call(
+            "cierre",
+            { sesion_id: S.sesion_id, cierre: recoge(C2) },
+            e.target,
+          );
+          if (r.ok || r.error === "tiempo_agotado") fin();
+        };
+      }
+      async function fin() {
+        render(
+          '<div class="card">Die Auswertung wird erstellt. Das dauert etwa 30 bis 60 segundos; no cierres esta página.</div>',
+        );
+        const r = await call("finalizar", { sesion_id: S.sesion_id });
+        if (r.ok) return vMeta();
+        if (r.error === "faltan_obligatorios") return vCierre(false);
+        app.innerHTML += '<p><button id="re">Reintentar</button></p>';
+        $("#re").onclick = fin;
+      }
+      function vMeta() {
+        render(`<h1>Reflexión</h1><div class="card"><label>1. ¿Qué tan bien crees que lo hiciste? (1 a 5)</label>${radios(
+          "p1",
+          [
+            [1, "1"],
+            [2, "2"],
+            [3, "3"],
+            [4, "4"],
+            [5, "5"],
+          ],
+        )}
+<label for="m2">2. ¿Qué fue lo que más te costó o qué crees que se te pasó?</label><textarea id="m2" rows="2"></textarea>
+<label for="m3">3. ¿Qué harías distinto la próxima vez?</label><textarea id="m3" rows="2"></textarea>
+<p><button id="go">Ver devolución</button></p></div>`);
+        $("#go").onclick = async (e) => {
+          meta = {
+            p1: val("p1"),
+            p2: $("#m2").value.trim(),
+            p3: $("#m3").value.trim(),
+          };
+          e.target.textContent = "Un momento…";
+          const r = await call(
+            "metacognicion",
+            Object.assign({ sesion_id: S.sesion_id }, meta),
+            e.target,
+          );
+          if (!r.ok) {
+            e.target.textContent = "Ver devolución";
+            return;
+          }
+          const d = await call(
+            "devolucion",
+            { sesion_id: S.sesion_id },
+            e.target,
+          );
+          if (d.ok) {
+            pack = d;
+            vDev();
+          } else e.target.textContent = "Ver devolución";
+        };
+      }
+      const ul = (a) =>
+        "<ul>" +
+        (a || [])
+          .map(
+            (x) =>
+              "<li>" +
+              esc(typeof x === "string" ? x : JSON.stringify(x)) +
+              "</li>",
+          )
+          .join("") +
+        "</ul>";
+      const CL = {
+        diagnostico_presuntivo: "Verdachtsdiagnose",
+        recomendaciones: "Empfehlungen",
+        pronostico: "Prognose",
+        tratamiento: "Therapie",
+        estudios: "Untersuchungen",
+        diferenciales: "Differenzialdiagnosen",
+        derivacion: "Überweisung",
+        mas_datos: "Weitere Daten",
+      };
+      function vDev() {
+        const j = pack.devolucion,
+          m = pack.metricas,
+          oi = j.oi || {},
+          fi = pack.ficha.items_cierre || {};
+        const items = (oi.items || [])
+          .map(
+            (i) =>
+              `<li>${i.preguntado ? "Sí" : "No"}: ${esc(i.item)}${i.aplica === false ? " (no aplica)" : ""}${i.comentario ? "<br><small>" + esc(i.comentario) + "</small>" : ""}</li>`,
+          )
+          .join("");
+        const ci = Object.keys(j.cierre || {})
+          .map((k) => {
+            const x = j.cierre[k] || {};
+            return `<li><b>${CL[k] || k}:</b> ${x.presente ? "presente" : "no indicado"}${x.coherente === false ? ", incoherente" : ""}${x.comentario ? "<br><small>" + esc(x.comentario) + "</small>" : ""}</li>`;
+          })
+          .join("");
+        const er = ((j.idioma || {}).errores || [])
+          .map(
+            (e) =>
+              `<li>«${esc(e.fragmento_original)}» → <b>${esc(e.correccion)}</b><br><small>${esc(e.aviso)}</small></li>`,
+          )
+          .join("");
+        const tr = pack.transcripcion
+          .map(
+            (t) =>
+              `<li><b>${t.quien === "usuario" ? "Arzt" : "Patient"}:</b> ${esc(t.texto)}</li>`,
+          )
+          .join("");
+        render(`<h1>Devolución</h1><div class="card"><b>Obtención de información:</b> ${m.oi_porcentaje == null ? "—" : m.oi_porcentaje + " %"} (${esc(m.oi_etiqueta || "—")})${m.oi_excluidos ? " <small>(" + m.oi_excluidos + " ítems excluidos por no aplicar)</small>" : ""}<br><b>Ítems de cierre:</b> ${esc(m.cierre_etiqueta)}<br><small>Puntuaciones orientativas generadas por IA.</small></div>
+<h2>Ítems esperados</h2><ul>${items}</ul><h2>Preguntas relevantes hechas</h2>${ul(oi.relevantes_hechas)}<h2>Omitidas</h2>${ul(oi.omitidas)}<h2>Claridad</h2><p>${esc(oi.claridad)}</p>
+<h2>Cierre</h2><ul>${ci}</ul><h2>Síntomas de alarma</h2>${ul(j.sintomas_alarma)}
+<h2>Idioma</h2><p>${esc((j.idioma || {}).comentario)}</p><ul>${er}</ul>
+<h2>Fortalezas</h2>${ul(j.fortalezas)}<h2>Debilidades</h2>${ul(j.debilidades)}<h2>Sugerencias</h2>${ul(j.sugerencias)}
+<h2>Referencia de la ficha</h2><p><b>Diagnose:</b> ${esc(fi.diagnostico)}</p><ul>${(fi.diagnosticos_diferenciales || []).map((x) => "<li>" + esc(x.diagnostico) + "</li>").join("")}</ul>
+<h2>Transcripción</h2><ul>${tr}</ul><p><button id="dl">Descargar informe (.txt)</button><button class="s" id="nw">Nueva sesión</button></p>`);
+        $("#dl").onclick = descargar;
+        $("#nw").onclick = vSetup;
+      }
+      function descargar() {
+        const f = pack.ficha,
+          fi = f.items_cierre || {};
+        const t = [
+          "INFORME SIMULADOR FSP",
+          "Especialidad: " + f.especialidad,
+          "Paciente: " +
+            (f.variacion || {}).nombre +
+            " (" +
+            f.tipo_paciente +
+            ")",
+          "Diagnóstico de la ficha: " + fi.diagnostico,
+          "",
+          "TRANSCRIPCIÓN",
+          ...pack.transcripcion.map(
+            (x) => (x.quien === "usuario" ? "Arzt: " : "Patient: ") + x.texto,
+          ),
+          "",
+          "CIERRE DEL USUARIO",
+          JSON.stringify(pack.cierre, null, 1),
+          "",
+          "REFLEXIÓN (1 a 5): " + meta.p1,
+          "Lo que más costó: " + meta.p2,
+          "Qué haría distinto: " + meta.p3,
+          "",
+          "MÉTRICAS",
+          JSON.stringify(pack.metricas),
+          "",
+          "DEVOLUCIÓN (IA, orientativa)",
+          JSON.stringify(pack.devolucion, null, 1),
+        ].join("\n");
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([t], { type: "text/plain;charset=utf-8" }),
+        );
+        a.download = "informe-FSP.txt";
+        a.click();
+      }
+      vLogin();
+    </script>
+  </body>
+</html>

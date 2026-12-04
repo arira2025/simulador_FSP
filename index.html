@@ -330,7 +330,7 @@
           if(!val('dt'))return msg('Wähle die Art der Diagnose.');o.diagnostico_tipo=val('dt');
           const r=await call('cierre',{sesion_id:S.sesion_id,cierre:o},e.target);
           if(r.error==='tiempo_agotado')return iniciaFin();
-          if(r.ok){if(r.faltan.length)msg('Faltan: '+r.faltan.map(k=>CL[k]||k).join(', '));else iniciaFin()
+          if(r.ok){if(r.faltan.length)msg('Faltan: '+r.faltan.map(k=>CL[k]||k).join(', '));else iniciaFin()}
         };
       }
       function vCierre2(){

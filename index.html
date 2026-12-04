@@ -184,51 +184,115 @@
     </main>
     <div id="fict">Fall und Patient sind fiktiv</div>
     <script>
-      const API_URL='https://script.google.com/macros/s/AKfycbyxqp8VsPlivgLxsklInyDeJzDBu7ip3pDAD5KeQvABJ8Wtn5nxP5SBwqWu-TpN7z2O/exec';
-      const RESPONSABLE='[DG]';
-      const $=s=>document.querySelector(s),app=$('#app');
-      let code='',S=null,deadline=0,tick=null,meta={},pack=null,finP=null,rec=null,last='',busy=false;
-      const VOZ='webkitSpeechRecognition' in window;
-      const esc=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-      const ERR={codigo_invalido:'Código no válido.',consentimiento_pendiente:'Falta aceptar el consentimiento.',sin_casos:'No hay casos cargados para ese tipo de paciente.',sesion_cerrada:'La sesión ya está cerrada.',faltan_obligatorios:'Faltan respuestas obligatorias.',texto_vacio:'Escribe algo antes de enviar.',timeout:'El servidor tardó demasiado en responder.'};
-      const AVISO='Este informe es orientativo. Fue generado por una inteligencia artificial y no equivale a la evaluación de un examinador de la Fachsprachprüfung ni garantiza el resultado del examen. Puede contener errores clínicos o lingüísticos u omitir aspectos relevantes. El caso y el paciente son ficticios. Úsalo como guía para seguir practicando.';
-      function msg(t){$('#msg').textContent=t||''}
-      function render(h){clearInterval(tick);if(window.speechSynthesis)speechSynthesis.cancel();msg('');app.innerHTML=h;window.scrollTo(0,0)}
-      async function call(a,d,btn,ms){
-        if(btn)btn.disabled=true;
-        const ac=new AbortController(),to=ms?setTimeout(()=>ac.abort(),ms):0;
-        try{
-          const r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify(Object.assign({codigo:code,accion:a},d||{})),signal:ac.signal})).json();
-          clearTimeout(to);
-          if(btn)btn.disabled=false;
-          if(!r.ok&&!r.tiempo_agotado&&r.error!=='tiempo_agotado')msg(ERR[r.error]||('Error: '+r.error));
-          return r;
-        }catch(e){
-          clearTimeout(to);if(btn)btn.disabled=false;
-          if(e&&e.name==='AbortError'){msg(ERR.timeout);return{ok:false,error:'timeout'}}
-          msg('Sin conexión con el servidor. Reintenta.');return{ok:false,error:'red'}}
+      const API_URL =
+        "https://script.google.com/macros/s/AKfycbyxqp8VsPlivgLxsklInyDeJzDBu7ip3pDAD5KeQvABJ8Wtn5nxP5SBwqWu-TpN7z2O/exec";
+      const RESPONSABLE = "[DG]";
+      const $ = (s) => document.querySelector(s),
+        app = $("#app");
+      let code = "",
+        S = null,
+        deadline = 0,
+        tick = null,
+        meta = {},
+        pack = null,
+        finP = null,
+        rec = null,
+        last = "",
+        busy = false;
+      const VOZ = "webkitSpeechRecognition" in window;
+      const esc = (t) =>
+        String(t == null ? "" : t).replace(
+          /[&<>"]/g,
+          (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
+        );
+      const ERR = {
+        codigo_invalido: "Código no válido.",
+        consentimiento_pendiente: "Falta aceptar el consentimiento.",
+        sin_casos: "No hay casos cargados para ese tipo de paciente.",
+        sesion_cerrada: "La sesión ya está cerrada.",
+        faltan_obligatorios: "Faltan respuestas obligatorias.",
+        texto_vacio: "Escribe algo antes de enviar.",
+        timeout: "El servidor tardó demasiado en responder.",
+      };
+      const AVISO =
+        "Este informe es orientativo. Fue generado por una inteligencia artificial y no equivale a la evaluación de un examinador de la Fachsprachprüfung ni garantiza el resultado del examen. Puede contener errores clínicos o lingüísticos u omitir aspectos relevantes. El caso y el paciente son ficticios. Cómo leer los resultados: «Sí» significa que cubriste todo lo que pide el ítem; «Parcial», que cubriste una parte (el comentario dice qué faltó); «No», que no lo preguntaste. En los síntomas de alarma del paciente, «✓ lo exploraste» significa que preguntaste por ese síntoma y «✗ no lo exploraste», que no lo hiciste. «Parcial» cuenta medio punto en el porcentaje. Úsalo como guía para seguir practicando.";
+      function msg(t) {
+        $("#msg").textContent = t || "";
       }
-      const radios=(n,items,nodef)=>items.map((x,i)=>`<label class="r"><input type="radio" name="${n}" value="${x[0]}"${i||nodef?'':' checked'}> ${x[1]}</label>`).join('');
-      const val=n=>(document.querySelector(`input[name=${n}]:checked`)||{}).value;
+      function render(h) {
+        clearInterval(tick);
+        if (window.speechSynthesis) speechSynthesis.cancel();
+        msg("");
+        app.innerHTML = h;
+        window.scrollTo(0, 0);
+      }
+      async function call(a, d, btn, ms) {
+        if (btn) btn.disabled = true;
+        const ac = new AbortController(),
+          to = ms ? setTimeout(() => ac.abort(), ms) : 0;
+        try {
+          const r = await (
+            await fetch(API_URL, {
+              method: "POST",
+              body: JSON.stringify(
+                Object.assign({ codigo: code, accion: a }, d || {}),
+              ),
+              signal: ac.signal,
+            })
+          ).json();
+          clearTimeout(to);
+          if (btn) btn.disabled = false;
+          if (!r.ok && !r.tiempo_agotado && r.error !== "tiempo_agotado")
+            msg(ERR[r.error] || "Error: " + r.error);
+          return r;
+        } catch (e) {
+          clearTimeout(to);
+          if (btn) btn.disabled = false;
+          if (e && e.name === "AbortError") {
+            msg(ERR.timeout);
+            return { ok: false, error: "timeout" };
+          }
+          msg("Sin conexión con el servidor. Reintenta.");
+          return { ok: false, error: "red" };
+        }
+      }
+      const radios = (n, items, nodef) =>
+        items
+          .map(
+            (x, i) =>
+              `<label class="r"><input type="radio" name="${n}" value="${x[0]}"${i || nodef ? "" : " checked"}> ${x[1]}</label>`,
+          )
+          .join("");
+      const val = (n) =>
+        (document.querySelector(`input[name=${n}]:checked`) || {}).value;
 
-      function vLogin(){
-        render(`<h1>Simulador de Fachsprachprüfung</h1><div class="card"><label for="c">Código de acceso</label><input id="c" type="password" autocomplete="off"><p><button id="go">Ingresar</button></p></div>`);
-        $('#go').onclick=async e=>{
-          code=$('#c').value.trim();if(!code)return;
-          const r=await call('login',{},e.target);
-          if(!r.ok){code='';return}
-          if(!r.consentimiento_ok)return vConsent();
+      function vLogin() {
+        render(
+          `<h1>Simulador de Fachsprachprüfung</h1><div class="card"><label for="c">Código de acceso</label><input id="c" type="password" autocomplete="off"><p><button id="go">Ingresar</button></p></div>`,
+        );
+        $("#go").onclick = async (e) => {
+          code = $("#c").value.trim();
+          if (!code) return;
+          const r = await call("login", {}, e.target);
+          if (!r.ok) {
+            code = "";
+            return;
+          }
+          if (!r.consentimiento_ok) return vConsent();
           route(r.sesion_pendiente);
         };
       }
-      function route(p){
-        if(!p)return vSetup();
-        S=p;
-        if(p.estado==='cerrada'){finP=Promise.resolve({ok:true});return vMeta()}
-        if(p.minutos_restantes<=0)return vCierre(true);
+      function route(p) {
+        if (!p) return vSetup();
+        S = p;
+        if (p.estado === "cerrada") {
+          finP = Promise.resolve({ ok: true });
+          return vMeta();
+        }
+        if (p.minutos_restantes <= 0) return vCierre(true);
         vChat();
       }
-      function vConsent(){
+      function vConsent() {
         render(`<h1>Consentimiento informado</h1><div class="card">
       <p><b>1. Qué es esta herramienta.</b> Es una aplicación de práctica para la Fachsprachprüfung (examen de idioma médico) en Alemania. No es un examen oficial ni garantiza resultados. Los pacientes y los casos son ficticios y fueron generados con inteligencia artificial, por lo que pueden contener errores clínicos o lingüísticos. No deben usarse como guía para atender pacientes reales.</p>
       <p><b>2. Responsable.</b> ${esc(RESPONSABLE)}, desarrolladora de la aplicación. Contacto: ariadna.redes.de.aprendizaje@gmail.com.</p>
@@ -241,179 +305,652 @@
       <p><b>9. Aceptación.</b></p>
       <label class="r"><input type="checkbox" id="ok"> He leído esta información y acepto participar en el piloto y el tratamiento de mis datos como se describe.</label>
       <p><button id="go">Continuar</button></p></div>`);
-        $('#go').onclick=async e=>{
-          if(!$('#ok').checked)return msg('Marca la casilla para continuar.');
-          const r=await call('consentimiento',{acepto:true},e.target);
-          if(r.ok)vSetup();
+        $("#go").onclick = async (e) => {
+          if (!$("#ok").checked) return msg("Marca la casilla para continuar.");
+          const r = await call("consentimiento", { acepto: true }, e.target);
+          if (r.ok) vSetup();
         };
       }
-      function vSetup(){
+      function vSetup() {
         render(`<h1>Nueva sesión</h1>
       <details class="card" open><summary>Instrucciones</summary><ul>
       <li>El paciente habla en alemán. Tú hablas primero, también en alemán.</li>
       <li>Usa Chrome y permite el micrófono. Pulsa «Sprechen», haz tu pregunta y pulsa de nuevo para enviarla. El paciente te responde en voz alta.</li>
       <li>«Wiederholen» es <b>opcional</b>: solo úsalo si quieres volver a escuchar lo último que dijo el paciente. No es obligatorio escucharlo de nuevo.</li>
+      <li>La voz del paciente la genera tu navegador y puede no coincidir con su género. No es un dato del caso.</li>
       <li>Tienes 15 minutos en consultorio y 10 en urgencias. Un cartel te avisa cuando quedan 5.</li>
       <li>No se muestra la transcripción durante la sesión: aparece en la devolución.</li>
       <li>Con «Beenden» pasas a la anamnesis escrita, y luego a la reflexión y la devolución.</li></ul></details>
-      <div class="card"><b>Tipo de paciente</b>${radios('t',[['consultorio','Consultorio (15 minutos)'],['urgencias','Urgencias (10 minutos)']])}<p></p><b>Nivel</b>${radios('n',[['basico','Básico'],['intermedio','Intermedio'],['avanzado','Avanzado']])}<p><button id="go">Iniciar</button></p></div>`);
-        $('#go').onclick=async e=>{
-          const r=await call('iniciar',{tipo_paciente:val('t'),nivel:val('n')},e.target);
-          if(r.ok){S=r;vChat()}else if(r.error==='sesion_pendiente'&&r.sesion)route(r.sesion);
+      <div class="card"><b>Tipo de paciente</b>${radios("t", [
+        ["consultorio", "Consultorio (15 minutos)"],
+        ["urgencias", "Urgencias (10 minutos)"],
+      ])}<p></p><b>Nivel</b>${radios("n", [
+        ["basico", "Básico"],
+        ["intermedio", "Intermedio"],
+        ["avanzado", "Avanzado"],
+      ])}<p><button id="go">Iniciar</button></p></div>`);
+        $("#go").onclick = async (e) => {
+          const r = await call(
+            "iniciar",
+            { tipo_paciente: val("t"), nivel: val("n") },
+            e.target,
+          );
+          if (r.ok) {
+            S = r;
+            vChat();
+          } else if (r.error === "sesion_pendiente" && r.sesion)
+            route(r.sesion);
         };
       }
-      const LAB={motivo_consulta:'Vorstellungsgrund',edad:'Alter',genero:'Geschlecht',antecedentes:'Vorerkrankungen',sintomas:'Beschwerden',operaciones:'Operationen',origen_sintomas:'Entstehung',estado_conciencia:'Bewusstsein',acompanante:'Begleitperson'};
-      const AYUDA={
-      med:{'Kardiologie':'Antihypertensiva; ACE-Hemmer; AT1-Antagonisten (Sartane); Betablocker; Kalziumantagonisten; Diuretika; Nitrate; Antiarrhythmika; Herzglykoside; Vasodilatatoren; Lipidsenker (Statine); Thrombozytenaggregationshemmer; Antikoagulantien','Pneumologie, HNO':'Bronchodilatatoren; Inhalative Kortikoide; Sekretolytika; Antitussiva; Antihistaminika; Ohrentropfen','Gastroenterologie':'Antazida; Protonenpumpenhemmer (PPI); Spasmolytika; Prokinetika; Antiemetika; Antidiarrhoika; Laxantien; Cholagoga','Endokrinologie, Stoffwechsel':'Insulinpräparate; Orale Antidiabetika; Schilddrüsenmedikamente; Hormonpräparate; Kortikoide; Osteoporosemittel; Elektrolytpräparate; Vitamine; Eisenpräparate','Neurologie, Psychiatrie':'Antikonvulsiva; Antiparkinsonmittel; Psychopharmaka; Antidepressiva; Neuroleptika; Anxiolytika; Sedativa; Hypnotika','Schmerz, Rheumatologie':'Analgetika; Opioide; NSAR; Antirheumatika; Muskelrelaxantien; Antipyretika','Infektiologie, Onkologie':'Antibiotika; Antimykotika; Virostatika; Vakzine; Immunsuppressiva; Zytostatika','Dermatologie':'Dermatika (Salben, Cremes); Topische Kortikoide; Topische Antimykotika; Topische Antibiotika','Sonstige':'Ophthalmika (Augentropfen, Augensalben); Urologika; Kontrazeptiva; Lokalanästhetika'},
-      stu:{'Labor':'Blutbild (BB) und Differenzialblutbild; CRP, BSG, Procalcitonin; Elektrolyte (Na, K, Ca); Nierenwerte (Kreatinin, Harnstoff); Leberwerte (GOT, GPT, GGT, AP, Bilirubin); Lipase, Amylase; Blutzucker, HbA1c; Gerinnung (Quick, INR, PTT), D-Dimere; Troponin, CK, CK-MB, BNP, NT-proBNP; TSH; Blutgasanalyse (BGA), Laktat; Urinstatus, Urinkultur; Blutkulturen; Stuhlprobe (Hämoccult); Schwangerschaftstest','Funktion':'EKG, Langzeit-EKG, Belastungs-EKG; Echokardiographie; Lungenfunktion (Spirometrie); Pulsoxymetrie','Sonographie, Endoskopie':'Sonographie Abdomen; Sonographie Schilddrüse; Duplexsonographie; Gastroskopie (ÖGD); Koloskopie; Bronchoskopie','Radiologie':'Röntgen-Thorax; Röntgen Abdomen; Röntgen Skelett und Gelenke; CT Schädel, Thorax, Abdomen; MRT; Angiographie und Koronarangiographie; Mammographie; Szintigraphie'},
-      prx:{'Maßnahmen':'Gips (Gipsverband); Inhalation; Impfung; Naht (Wundnaht)'}};
-      const caseHtml=(n,ex)=>`<b>Patient</b>: ${esc(n)}`+Object.keys(ex||{}).map(k=>`<div><b>${LAB[k]||esc(k)}:</b> ${ex[k]==='SIN DATOS'?'keine Angaben':esc(ex[k])}</div>`).join('');
-      const setSt=t=>{const e=$('#st');if(e)e.textContent=t};
-      function speak(t){last=t;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';const v=speechSynthesis.getVoices().find(x=>x.lang.startsWith('de'));if(v)u.voice=v;speechSynthesis.speak(u)}
-      let pend='';
-      async function turno(t,re){
-        if(busy||!t)return false;busy=true;pend=t;setSt('Der Patient denkt nach…');
-        const rt=$('#rt');if(rt)rt.innerHTML='';
-        const r=await call('turno',{sesion_id:S.sesion_id,texto:t,reintento:!!re},null,65000);busy=false;
-        if(r.tiempo_agotado){vCierre(true);return false}
-        if(!r.ok){
-          setSt('No se pudo enviar tu mensaje. Pulsa «Reintentar envío».');
-          const b=$('#rt');if(b){b.innerHTML='<button id="retry">Reintentar envío</button>';$('#retry').onclick=()=>turno(pend,true)}
+      const LAB = {
+        motivo_consulta: "Vorstellungsgrund",
+        edad: "Alter",
+        genero: "Geschlecht",
+        antecedentes: "Vorerkrankungen",
+        sintomas: "Beschwerden",
+        operaciones: "Operationen",
+        origen_sintomas: "Entstehung",
+        estado_conciencia: "Bewusstsein",
+        acompanante: "Begleitperson",
+      };
+      const AYUDA = {
+        med: {
+          Kardiologie:
+            "Antihypertensiva; ACE-Hemmer; AT1-Antagonisten (Sartane); Betablocker; Kalziumantagonisten; Diuretika; Nitrate; Antiarrhythmika; Herzglykoside; Vasodilatatoren; Lipidsenker (Statine); Thrombozytenaggregationshemmer; Antikoagulantien",
+          "Pneumologie, HNO":
+            "Bronchodilatatoren; Inhalative Kortikoide; Sekretolytika; Antitussiva; Antihistaminika; Ohrentropfen",
+          Gastroenterologie:
+            "Antazida; Protonenpumpenhemmer (PPI); Spasmolytika; Prokinetika; Antiemetika; Antidiarrhoika; Laxantien; Cholagoga",
+          "Endokrinologie, Stoffwechsel":
+            "Insulinpräparate; Orale Antidiabetika; Schilddrüsenmedikamente; Hormonpräparate; Kortikoide; Osteoporosemittel; Elektrolytpräparate; Vitamine; Eisenpräparate",
+          "Neurologie, Psychiatrie":
+            "Antikonvulsiva; Antiparkinsonmittel; Psychopharmaka; Antidepressiva; Neuroleptika; Anxiolytika; Sedativa; Hypnotika",
+          "Schmerz, Rheumatologie":
+            "Analgetika; Opioide; NSAR; Antirheumatika; Muskelrelaxantien; Antipyretika",
+          "Infektiologie, Onkologie":
+            "Antibiotika; Antimykotika; Virostatika; Vakzine; Immunsuppressiva; Zytostatika",
+          Dermatologie:
+            "Dermatika (Salben, Cremes); Topische Kortikoide; Topische Antimykotika; Topische Antibiotika",
+          Sonstige:
+            "Ophthalmika (Augentropfen, Augensalben); Urologika; Kontrazeptiva; Lokalanästhetika",
+        },
+        stu: {
+          Labor:
+            "Blutbild (BB) und Differenzialblutbild; CRP, BSG, Procalcitonin; Elektrolyte (Na, K, Ca); Nierenwerte (Kreatinin, Harnstoff); Leberwerte (GOT, GPT, GGT, AP, Bilirubin); Lipase, Amylase; Blutzucker, HbA1c; Gerinnung (Quick, INR, PTT), D-Dimere; Troponin, CK, CK-MB, BNP, NT-proBNP; TSH; Blutgasanalyse (BGA), Laktat; Urinstatus, Urinkultur; Blutkulturen; Stuhlprobe (Hämoccult); Schwangerschaftstest",
+          Funktion:
+            "EKG, Langzeit-EKG, Belastungs-EKG; Echokardiographie; Lungenfunktion (Spirometrie); Pulsoxymetrie",
+          "Sonographie, Endoskopie":
+            "Sonographie Abdomen; Sonographie Schilddrüse; Duplexsonographie; Gastroskopie (ÖGD); Koloskopie; Bronchoskopie",
+          Radiologie:
+            "Röntgen-Thorax; Röntgen Abdomen; Röntgen Skelett und Gelenke; CT Schädel, Thorax, Abdomen; MRT; Angiographie und Koronarangiographie; Mammographie; Szintigraphie",
+        },
+        prx: {
+          Maßnahmen: "Gips (Gipsverband); Inhalation; Impfung; Naht (Wundnaht)",
+        },
+      };
+      const caseHtml = (n, ex) =>
+        `<b>Patient</b>: ${esc(n)}` +
+        Object.keys(ex || {})
+          .map(
+            (k) =>
+              `<div><b>${LAB[k] || esc(k)}:</b> ${ex[k] === "SIN DATOS" ? "keine Angaben" : esc(ex[k])}</div>`,
+          )
+          .join("");
+      const setSt = (t) => {
+        const e = $("#st");
+        if (e) e.textContent = t;
+      };
+      function speak(t) {
+        last = t;
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = "de-DE";
+        const v = speechSynthesis
+          .getVoices()
+          .find((x) => x.lang.startsWith("de"));
+        if (v) u.voice = v;
+        speechSynthesis.speak(u);
+      }
+      let pend = "";
+      async function turno(t, re) {
+        if (busy || !t) return false;
+        busy = true;
+        pend = t;
+        setSt("Der Patient denkt nach…");
+        const rt = $("#rt");
+        if (rt) rt.innerHTML = "";
+        const r = await call(
+          "turno",
+          { sesion_id: S.sesion_id, texto: t, reintento: !!re },
+          null,
+          65000,
+        );
+        busy = false;
+        if (r.tiempo_agotado) {
+          vCierre(true);
           return false;
         }
-        setSt(VOZ?'El paciente respondió. Si quieres, puedes volver a escucharlo con «Wiederholen» (opcional).':'Patient: '+r.respuesta);
+        if (!r.ok) {
+          setSt("No se pudo enviar tu mensaje. Pulsa «Reintentar envío».");
+          const b = $("#rt");
+          if (b) {
+            b.innerHTML = '<button id="retry">Reintentar envío</button>';
+            $("#retry").onclick = () => turno(pend, true);
+          }
+          return false;
+        }
+        setSt(
+          VOZ
+            ? "El paciente respondió. Si quieres, puedes volver a escucharlo con «Wiederholen» (opcional)."
+            : "Patient: " + r.respuesta,
+        );
         speak(r.respuesta);
-        if(r.tarjeta_estudios)$('#stu').innerHTML='<b>Unterlagen</b><ul>'+r.tarjeta_estudios.map(x=>'<li><b>'+esc(x.estudio)+':</b> '+esc(x.resultado)+'</li>').join('')+'</ul>';
+        if (r.tarjeta_estudios)
+          $("#stu").innerHTML =
+            "<b>Unterlagen</b><ul>" +
+            r.tarjeta_estudios
+              .map(
+                (x) =>
+                  "<li><b>" +
+                  esc(x.estudio) +
+                  ":</b> " +
+                  esc(x.resultado) +
+                  "</li>",
+              )
+              .join("") +
+            "</ul>";
         return true;
       }
-      function vChat(){
-        deadline=Date.now()+S.minutos_restantes*60000;
-        const ex=S.explicitos||{};
+      function vChat() {
+        deadline = Date.now() + S.minutos_restantes * 60000;
+        const ex = S.explicitos || {};
         render(`<div class="top"><span>Modul: Mündliche Anamnese</span><span id="clock"></span></div><div id="al" hidden role="alert">Achtung: weniger als 5 Minuten</div>
-      <h1 class="big">Fall</h1>
-      <div class="g"><div><div class="card">${caseHtml(S.nombre,ex)}</div>
-      <div class="card"><p id="st" aria-live="polite">${VOZ?'Pulsa «Sprechen» y haz tu primera pregunta.':'Escribe tu primera pregunta.'}</p><div id="stu"></div><div id="rt"></div>${VOZ?'':'<label for="u">Ihre Äußerung</label><textarea id="u" rows="3"></textarea>'}
-      <p>${VOZ?'<button id="mic">Sprechen</button>':'<button id="send">Senden</button>'}<button class="s" id="rep">Wiederholen (opcional)</button></p><p><button class="end" id="end">Beenden</button></p></div></div>
+      <h1 class="big">Fall</h1><p><b>${esc(ctx())}</b></p>
+      <div class="g"><div><div class="card">${caseHtml(S.nombre, ex)}</div>
+      <div class="card"><p id="st" aria-live="polite">${VOZ ? "Pulsa «Sprechen» y haz tu primera pregunta." : "Escribe tu primera pregunta."}</p><div id="stu"></div><div id="rt"></div>${VOZ ? "" : '<label for="u">Ihre Äußerung</label><textarea id="u" rows="3"></textarea>'}
+      <p>${VOZ ? '<button id="mic">Sprechen</button>' : '<button id="send">Senden</button>'}<button class="s" id="rep">Wiederholen (opcional)</button></p><p><button class="end" id="end">Beenden</button></p></div></div>
       <aside><button class="s" id="med">Medikamente</button><button class="s" id="sty">Untersuchungen</button><button class="s" id="prx">Maßnahmen</button></aside></div><div id="aid"></div>`);
-        const upd=()=>{
-          const left=deadline-Date.now();
-          if(left<=0){clearInterval(tick);return vCierre(true)}
-          const m=Math.floor(left/60000),s=Math.floor(left%60000/1000),c=$('#clock');
-          c.textContent=m+':'+String(s).padStart(2,'0');c.className=left<=300000?'warn':'';
-          $('#al').hidden=left>300000;
+        const upd = () => {
+          const left = deadline - Date.now();
+          if (left <= 0) {
+            clearInterval(tick);
+            return vCierre(true);
+          }
+          const m = Math.floor(left / 60000),
+            s = Math.floor((left % 60000) / 1000),
+            c = $("#clock");
+          c.textContent = m + ":" + String(s).padStart(2, "0");
+          c.className = left <= 300000 ? "warn" : "";
+          $("#al").hidden = left > 300000;
         };
-        upd();tick=setInterval(upd,1000);
-        const aid=k=>{const o=AYUDA[k];$('#aid').innerHTML='<div class="card"><small>'+Object.keys(o).map(g=>'<b>'+g+':</b> '+o[g]).join('<br>')+'</small></div>'};
-        $('#med').onclick=()=>aid('med');$('#sty').onclick=()=>aid('stu');$('#prx').onclick=()=>aid('prx');
-        $('#rep').onclick=()=>last?speak(last):setSt('Todavía no hay respuesta del paciente.');
-        $('#end').onclick=()=>{if(confirm('¿Terminar la conversación y pasar a la anamnesis escrita? No podrás volver.'))vCierre(false)};
-        if(VOZ)$('#mic').onclick=()=>{
-        if(rec){try{rec.stop()}catch(e){}setTimeout(()=>{if(rec){try{rec.abort()}catch(e){}rec=null;const b=$('#mic');if(b)b.textContent='Sprechen'}},3000);return}
-        if(busy){setSt('Espera: el paciente todavía está respondiendo.');return}speechSynthesis.cancel();
-          rec=new webkitSpeechRecognition();rec.lang='de-DE';rec.interimResults=false;let txt='';
-          rec.onresult=e=>{txt=Array.from(e.results).map(x=>x[0].transcript).join(' ')};
-          rec.onerror=e=>msg(e.error==='not-allowed'?'Permite el micrófono en Chrome (candado junto a la dirección).':e.error==='no-speech'?'No se oyó nada. Intenta de nuevo.':'Error de voz: '+e.error);
-          rec.onend=()=>{rec=null;const b=$('#mic');if(b)b.textContent='Sprechen';if(txt.trim())turno(txt.trim())};
-          rec.start();$('#mic').textContent='Zuhören… (pulsa para enviar)';setSt('Hören…');
+        upd();
+        tick = setInterval(upd, 1000);
+        const aid = (k) => {
+          const o = AYUDA[k];
+          $("#aid").innerHTML =
+            '<div class="card"><small>' +
+            Object.keys(o)
+              .map((g) => "<b>" + g + ":</b> " + o[g])
+              .join("<br>") +
+            "</small></div>";
         };
-        else $('#send').onclick=async()=>{const t=$('#u').value.trim();if(await turno(t))$('#u').value=''};
+        $("#med").onclick = () => aid("med");
+        $("#sty").onclick = () => aid("stu");
+        $("#prx").onclick = () => aid("prx");
+        $("#rep").onclick = () =>
+          last ? speak(last) : setSt("Todavía no hay respuesta del paciente.");
+        $("#end").onclick = () => {
+          if (
+            confirm(
+              "¿Terminar la conversación y pasar a la anamnesis escrita? No podrás volver.",
+            )
+          )
+            vCierre(false);
+        };
+        if (VOZ)
+          $("#mic").onclick = () => {
+            if (rec) {
+              try {
+                rec.stop();
+              } catch (e) {}
+              setTimeout(() => {
+                if (rec) {
+                  try {
+                    rec.abort();
+                  } catch (e) {}
+                  rec = null;
+                  const b = $("#mic");
+                  if (b) b.textContent = "Sprechen";
+                }
+              }, 3000);
+              return;
+            }
+            if (busy) {
+              setSt("Espera: el paciente todavía está respondiendo.");
+              return;
+            }
+            speechSynthesis.cancel();
+            rec = new webkitSpeechRecognition();
+            rec.lang = "de-DE";
+            rec.interimResults = false;
+            let txt = "";
+            rec.onresult = (e) => {
+              txt = Array.from(e.results)
+                .map((x) => x[0].transcript)
+                .join(" ");
+            };
+            rec.onerror = (e) =>
+              msg(
+                e.error === "not-allowed"
+                  ? "Permite el micrófono en Chrome (candado junto a la dirección)."
+                  : e.error === "no-speech"
+                    ? "No se oyó nada. Intenta de nuevo."
+                    : "Error de voz: " + e.error,
+              );
+            rec.onend = () => {
+              rec = null;
+              const b = $("#mic");
+              if (b) b.textContent = "Sprechen";
+              if (txt.trim()) turno(txt.trim());
+            };
+            rec.start();
+            $("#mic").textContent = "Zuhören… (pulsa para enviar)";
+            setSt("Hören…");
+          };
+        else
+          $("#send").onclick = async () => {
+            const t = $("#u").value.trim();
+            if (await turno(t)) $("#u").value = "";
+          };
       }
-      const campos=l=>l.map(x=>`<label for="f_${x[0]}">${x[1]}</label><textarea id="f_${x[0]}" rows="2"></textarea>`).join('');
-      const recoge=l=>{const o={};l.forEach(k=>{const v=$('#f_'+k).value.trim();if(v)o[k]=v});return o};
-      function vCierre(late){
-        render(`<h1 class="big">Fall</h1><h2>Modul: Schriftliche Anamnese</h2>${late?'<p class="warn">Die Zeit ist abgelaufen. Ergänzen Sie kurz Ihre Antworten.</p>':''}
-      <div class="card req"><h3>Pflichtangaben</h3>${campos([['diagnostico_presuntivo','Diagnose']])}<b>Art der Diagnose</b>${radios('dt',Object.keys(DT).map(k=>[k,DT[k]]),true)}${campos([['sintomas_datos','Symptome und erhobene Daten'],['tratamiento','Therapie <small>(einschließlich Untersuchungen, Maßnahmen und Medikamente)</small>'],['pronostico','Prognose <small>(mögliche Komplikationen, Schweregradkriterien usw.)</small>']])}</div>
-      <div class="card opt"><h3>Optional</h3>${campos([['otras_observaciones','Sonstige Beobachtungen']])}</div>
+      const campos = (l) =>
+        l
+          .map(
+            (x) =>
+              `<label for="f_${x[0]}">${x[1]}</label><textarea id="f_${x[0]}" rows="2"></textarea>`,
+          )
+          .join("");
+      const recoge = (l) => {
+        const o = {};
+        l.forEach((k) => {
+          const v = $("#f_" + k).value.trim();
+          if (v) o[k] = v;
+        });
+        return o;
+      };
+      function vCierre(late) {
+        render(`<h1 class="big">Fall</h1><p><b>${esc(ctx())}</b></p><h2>Modul: Schriftliche Anamnese</h2>${late ? '<p class="warn">Die Zeit ist abgelaufen. Ergänzen Sie kurz Ihre Antworten.</p>' : ""}
+      <div class="card req"><h3>Pflichtangaben</h3>${campos([["diagnostico_presuntivo", "Diagnose"]])}<b>Art der Diagnose</b>${radios(
+        "dt",
+        Object.keys(DT).map((k) => [k, DT[k]]),
+        true,
+      )}${campos([
+        ["sintomas_datos", "Symptome und erhobene Daten"],
+        [
+          "tratamiento",
+          "Therapie <small>(einschließlich Untersuchungen, Maßnahmen und Medikamente)</small>",
+        ],
+        [
+          "pronostico",
+          "Prognose <small>(mögliche Komplikationen, Schweregradkriterien usw.)</small>",
+        ],
+      ])}</div>
+      <div class="card opt"><h3>Optional</h3>${campos([["otras_observaciones", "Sonstige Beobachtungen"]])}</div>
       <p><button id="go">Abschließen</button></p>`);
-        $('#go').onclick=async e=>{
-          const o=recoge(['diagnostico_presuntivo','tratamiento','pronostico','sintomas_datos','otras_observaciones']);
-          if(!val('dt'))return msg('Wähle die Art der Diagnose.');o.diagnostico_tipo=val('dt');
-          const r=await call('cierre',{sesion_id:S.sesion_id,cierre:o},e.target);
-          if(r.error==='tiempo_agotado')return iniciaFin();
-          if(r.ok){if(r.faltan.length)msg('Faltan: '+r.faltan.map(k=>CL[k]||k).join(', '));else iniciaFin()}
+        $("#go").onclick = async (e) => {
+          const o = recoge([
+            "diagnostico_presuntivo",
+            "tratamiento",
+            "pronostico",
+            "sintomas_datos",
+            "otras_observaciones",
+          ]);
+          if (!val("dt")) return msg("Wähle die Art der Diagnose.");
+          o.diagnostico_tipo = val("dt");
+          const r = await call(
+            "cierre",
+            { sesion_id: S.sesion_id, cierre: o },
+            e.target,
+          );
+          if (r.error === "tiempo_agotado") return iniciaFin();
+          if (r.ok) {
+            if (r.faltan.length)
+              msg("Faltan: " + r.faltan.map((k) => CL[k] || k).join(", "));
+            else iniciaFin();
+          }
         };
       }
-      function vCierre2(){
-        render(`<h1 class="big">Fall</h1><h2>Modul: Schriftliche Anamnese</h2><div class="card opt"><h3>Optional</h3><small>Sin penalización si los dejas vacíos.</small>${campos([['estudios','Untersuchungen'],['diferenciales','Differenzialdiagnosen'],['derivacion','Überweisung / Konsil'],['mas_datos','Weitere Daten']])}<p><button id="go">Abschließen</button></p></div>`);
-        $('#go').onclick=async e=>{
-          const r=await call('cierre',{sesion_id:S.sesion_id,cierre:recoge(['estudios','diferenciales','derivacion','mas_datos'])},e.target);
-          if(r.ok||r.error==='tiempo_agotado')iniciaFin();
+      function vCierre2() {
+        render(
+          `<h1 class="big">Fall</h1><h2>Modul: Schriftliche Anamnese</h2><div class="card opt"><h3>Optional</h3><small>Sin penalización si los dejas vacíos.</small>${campos(
+            [
+              ["estudios", "Untersuchungen"],
+              ["diferenciales", "Differenzialdiagnosen"],
+              ["derivacion", "Überweisung / Konsil"],
+              ["mas_datos", "Weitere Daten"],
+            ],
+          )}<p><button id="go">Abschließen</button></p></div>`,
+        );
+        $("#go").onclick = async (e) => {
+          const r = await call(
+            "cierre",
+            {
+              sesion_id: S.sesion_id,
+              cierre: recoge([
+                "estudios",
+                "diferenciales",
+                "derivacion",
+                "mas_datos",
+              ]),
+            },
+            e.target,
+          );
+          if (r.ok || r.error === "tiempo_agotado") iniciaFin();
         };
       }
-      function iniciaFin(){finP=call('finalizar',{sesion_id:S.sesion_id});vMeta()}
-      const NIV=[[1,'Mal: Tuve muchas dificultades para comprender y/o relacionarlo con mi conocimiento.'],[2,'Regular: Me fue bien en algunas partes pero mal en otras: estoy en duda.'],[3,'Bien: Pude resolver la mayoría de los momentos del proceso de manera aceptable aunque con algunos errores.'],[4,'Muy bien: Me sentí con seguridad en casi todo el examen.'],[5,'Excelente: Dominé todos los pasos, respondí con total seguridad.']];
-      function vMeta(){
-        render(`<h1>Reflexión metacognitiva</h1><p><small>Mientras respondes, se prepara tu devolución.</small></p><div class="card"><label>1. ¿Qué tan bien crees que lo hiciste?</label>${radios('p1',NIV)}
+      function iniciaFin() {
+        finP = call("finalizar", { sesion_id: S.sesion_id });
+        vMeta();
+      }
+      const NIV = [
+        [
+          1,
+          "Mal: Tuve muchas dificultades para comprender y/o relacionarlo con mi conocimiento.",
+        ],
+        [
+          2,
+          "Regular: Me fue bien en algunas partes pero mal en otras: estoy en duda.",
+        ],
+        [
+          3,
+          "Bien: Pude resolver la mayoría de los momentos del proceso de manera aceptable aunque con algunos errores.",
+        ],
+        [4, "Muy bien: Me sentí con seguridad en casi todo el examen."],
+        [5, "Excelente: Dominé todos los pasos, respondí con total seguridad."],
+      ];
+      function vMeta() {
+        render(`<h1>Reflexión metacognitiva</h1><p><small>Mientras respondes, se prepara tu devolución.</small></p><div class="card"><label>1. ¿Qué tan bien crees que lo hiciste?</label>${radios("p1", NIV)}
       <label for="m2">2. ¿Qué fue lo que más te costó o qué crees que se te pasó?</label><textarea id="m2" rows="2"></textarea>
       <label for="m3">3. ¿Qué harías distinto la próxima vez?</label><textarea id="m3" rows="2"></textarea>
       <p><button id="go">Ver devolución</button></p></div>`);
-        $('#go').onclick=async e=>{
-          const b=e.target;meta={p1:val('p1'),p2:$('#m2').value.trim(),p3:$('#m3').value.trim()};
-          b.disabled=true;b.textContent='Preparando la devolución… (hasta 60 segundos)';
-          const f=await finP;
-          if(!f.ok){
-            if(f.error==='faltan_obligatorios')return vCierre(false);
-            finP=call('finalizar',{sesion_id:S.sesion_id});b.disabled=false;b.textContent='Reintentar';return;
+        $("#go").onclick = async (e) => {
+          const b = e.target;
+          meta = {
+            p1: val("p1"),
+            p2: $("#m2").value.trim(),
+            p3: $("#m3").value.trim(),
+          };
+          b.disabled = true;
+          b.textContent = "Preparando la devolución… (hasta 60 segundos)";
+          const f = await finP;
+          if (!f.ok) {
+            if (f.error === "faltan_obligatorios") return vCierre(false);
+            finP = call("finalizar", { sesion_id: S.sesion_id });
+            b.disabled = false;
+            b.textContent = "Reintentar";
+            return;
           }
-          const r=await call('metacognicion',Object.assign({sesion_id:S.sesion_id},meta));
-          if(!r.ok){b.disabled=false;b.textContent='Ver devolución';return}
-          const d=await call('devolucion',{sesion_id:S.sesion_id});
-          if(d.ok){pack=d;vDev()}else{b.disabled=false;b.textContent='Ver devolución'}
+          const r = await call(
+            "metacognicion",
+            Object.assign({ sesion_id: S.sesion_id }, meta),
+          );
+          if (!r.ok) {
+            b.disabled = false;
+            b.textContent = "Ver devolución";
+            return;
+          }
+          const d = await call("devolucion", { sesion_id: S.sesion_id });
+          if (d.ok) {
+            pack = d;
+            vDev();
+          } else {
+            b.disabled = false;
+            b.textContent = "Ver devolución";
+          }
         };
       }
-      const CATS=['Síntoma principal','Síntomas asociados','Antecedentes patológicos personales','Medicación actual','Hábitos y estilo de vida','Antecedentes familiares','Datos personales y sociales','Viajes y exposiciones','Estudios previos','Signos vitales y exploración'];
-      const TIPO={C:'Praxis',consultorio:'Praxis',U:'Notaufnahme',urgencias:'Notaufnahme'};
-      const DT={presuntivo:'Verdachtsdiagnose',confirmado:'gesicherte Diagnose',ambos:'beides (Verdachtsdiagnose und gesicherte Diagnose)'};
-      const CL={otras_observaciones:'Sonstige Beobachtungen',diagnostico_presuntivo:'Diagnose',diagnostico_tipo:'Art der Diagnose',tratamiento:'Therapie',pronostico:'Prognose',sintomas_datos:'Symptome und erhobene Daten',estudios:'Untersuchungen',diferenciales:'Differenzialdiagnosen',derivacion:'Überweisung',mas_datos:'Weitere Daten',recomendaciones:'Empfehlungen'};
-      const E=i=>i.estado||(i.preguntado?'si':'no');
-      const ICO={si:'✓ Sí',parcial:'◐ Parcial',no:'✗ No'};
-      function prep(){
-        const j=pack.devolucion,g={};
-        ((j.oi||{}).items||[]).forEach(i=>{const c=CATS.includes(i.categoria)?i.categoria:'Otros';(g[c]=g[c]||[]).push(i)});
-        const cats=CATS.concat('Otros').filter(c=>g[c]).map(c=>{const a=g[c].filter(i=>i.aplica!==false);const si=a.filter(i=>E(i)==='si').length,pa=a.filter(i=>E(i)==='parcial').length;return{c,a:g[c],si,pa,no:a.length-si-pa,n:a.length}});
-        const al=(j.sintomas_alarma||[]).map(x=>typeof x==='string'?{sintoma:x}:x);
-        const est=a=>a.explorado===true?'✓ lo exploraste':a.explorado===false?'✗ no lo exploraste':'';
-        return{j,cats,al,est};
+      const CATS = [
+        "Síntoma principal",
+        "Síntomas asociados",
+        "Antecedentes patológicos personales",
+        "Medicación actual",
+        "Hábitos y estilo de vida",
+        "Antecedentes familiares",
+        "Datos personales y sociales",
+        "Viajes y exposiciones",
+        "Estudios previos",
+        "Signos vitales y exploración",
+      ];
+      const TIPO = {
+        C: "Praxis",
+        consultorio: "Praxis",
+        U: "Notaufnahme",
+        urgencias: "Notaufnahme",
+      };
+      const NIVEL = {
+        basico: "Basis",
+        intermedio: "Mittel",
+        avanzado: "Fortgeschritten",
+      };
+      const ctx = () =>
+        S
+          ? (TIPO[S.tipo_paciente] || S.tipo_paciente) +
+            " · Niveau: " +
+            (NIVEL[S.nivel] || S.nivel)
+          : "";
+      const DT = {
+        presuntivo: "Verdachtsdiagnose",
+        confirmado: "gesicherte Diagnose",
+        ambos: "beides (Verdachtsdiagnose und gesicherte Diagnose)",
+      };
+      const CL = {
+        otras_observaciones: "Sonstige Beobachtungen",
+        diagnostico_presuntivo: "Diagnose",
+        diagnostico_tipo: "Art der Diagnose",
+        tratamiento: "Therapie",
+        pronostico: "Prognose",
+        sintomas_datos: "Symptome und erhobene Daten",
+        estudios: "Untersuchungen",
+        diferenciales: "Differenzialdiagnosen",
+        derivacion: "Überweisung",
+        mas_datos: "Weitere Daten",
+        recomendaciones: "Empfehlungen",
+      };
+      const E = (i) => i.estado || (i.preguntado ? "si" : "no");
+      const ICO = { si: "✓ Sí", parcial: "◐ Parcial", no: "✗ No" };
+      function prep() {
+        const j = pack.devolucion,
+          g = {};
+        ((j.oi || {}).items || []).forEach((i) => {
+          const c = CATS.includes(i.categoria) ? i.categoria : "Otros";
+          (g[c] = g[c] || []).push(i);
+        });
+        const cats = CATS.concat("Otros")
+          .filter((c) => g[c])
+          .map((c) => {
+            const a = g[c].filter((i) => i.aplica !== false);
+            const si = a.filter((i) => E(i) === "si").length,
+              pa = a.filter((i) => E(i) === "parcial").length;
+            return { c, a: g[c], si, pa, no: a.length - si - pa, n: a.length };
+          });
+        const al = (j.sintomas_alarma || []).map((x) =>
+          typeof x === "string" ? { sintoma: x } : x,
+        );
+        const est = (a) =>
+          a.explorado === true
+            ? "✓ lo exploraste"
+            : a.explorado === false
+              ? "✗ no lo exploraste"
+              : "";
+        return { j, cats, al, est };
       }
-      const cnt=c=>c.si+' sí · '+c.pa+' parcial · '+c.no+' no';
-      const fecha=iso=>iso?new Date(iso).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'—';
-      const cab=()=>{const p=pack;return 'Usuario: ID '+((p.usuario||{}).id)+' · Sesión: '+fecha((p.sesion||{}).inicio)+(((p.sesion||{}).fin)?' – '+fecha(p.sesion.fin):'')};
-      const dtv=(k,v)=>k==='diagnostico_tipo'?(DT[v]||v):v;
-      const ul=a=>'<ul>'+(a||[]).map(x=>'<li>'+esc(typeof x==='string'?x:JSON.stringify(x))+'</li>').join('')+'</ul>';
-      function vDev(){
-        const{j,cats,al,est}=prep(),m=pack.metricas,f=pack.ficha,fi=f.items_cierre||{};
-        const catsH=cats.map(c=>`<details${c.si<c.n?' open':''} class="card"><summary>${esc(c.c)}: ${cnt(c)}</summary><ul>${c.a.map(i=>`<li>${i.aplica===false?'— No aplica':ICO[E(i)]} — ${esc(i.item)}${i.comentario?'<br><small>'+esc(i.comentario)+'</small>':''}</li>`).join('')}</ul></details>`).join('');
-        const cj=j.cierre||{},ec=pack.cierre||{};
-        const escrita=Object.keys(ec).map(k=>`<li><b>${CL[k]||k}:</b> ${esc(dtv(k,ec[k]))}${cj[k]&&cj[k].comentario?'<br><small>'+esc(cj[k].comentario)+'</small>':''}</li>`).join('');
-        const er=((j.idioma||{}).errores||[]).map(e=>`<li>«${esc(e.fragmento_original)}» → <b>${esc(e.correccion)}</b><br><small>${esc(e.aviso)}</small></li>`).join('');
-        const tr=pack.transcripcion.map(t=>`<li><b>${t.quien==='usuario'?'Arzt':'Patient'}:</b> ${esc(t.texto)}</li>`).join('');
-        render(`<p><small>${esc(cab())}</small></p>${AVISO?'<div class="card warn">'+esc(AVISO)+'</div>':''}<h1 class="big">Fall</h1><div class="card">${caseHtml((f.variacion||{}).nombre,f.explicitos)}</div>
-      <h2>Referenz</h2><div class="card">${esc(f.especialidad)} · ${esc(TIPO[f.tipo_paciente]||f.tipo_paciente)}<br><b>Referenz:</b> ${esc(fi.diagnostico)}<br><small>Differenzialdiagnosen: ${esc((fi.diagnosticos_diferenciales||[]).map(x=>x.diagnostico).join('; '))}</small></div>
-      <h2>Síntomas de alarma del paciente</h2><ul>${al.map(a=>`<li>${esc(a.sintoma)} <b>${est(a)}</b>${a.comentario?'<br><small>'+esc(a.comentario)+'</small>':''}</li>`).join('')}</ul>
-      <h2>Resultados</h2><div class="card"><b>Obtención de información:</b> ${m.oi_porcentaje==null?'—':m.oi_porcentaje+' %'} (${esc(m.oi_etiqueta||'—')})${m.oi_excluidos?' <small>('+m.oi_excluidos+' ítems excluidos por no aplicar)</small>':''}<br><b>Anamnesis escrita:</b> ${esc(m.cierre_etiqueta)}<br><small>Puntuaciones orientativas generadas por IA.</small></div>
-      <h2>Ítems por categoría</h2>${catsH}<p><small>${esc((j.oi||{}).claridad)}</small></p>
+      const cnt = (c) => c.si + " sí · " + c.pa + " parcial · " + c.no + " no";
+      const fecha = (iso) =>
+        iso
+          ? new Date(iso).toLocaleString("es-ES", {
+              dateStyle: "short",
+              timeStyle: "short",
+            })
+          : "—";
+      const cab = () => {
+        const p = pack;
+        return (
+          "Usuario: ID " +
+          (p.usuario || {}).id +
+          " · Sesión: " +
+          fecha((p.sesion || {}).inicio) +
+          ((p.sesion || {}).fin ? " – " + fecha(p.sesion.fin) : "")
+        );
+      };
+      const dtv = (k, v) => (k === "diagnostico_tipo" ? DT[v] || v : v);
+      const ul = (a) =>
+        "<ul>" +
+        (a || [])
+          .map(
+            (x) =>
+              "<li>" +
+              esc(typeof x === "string" ? x : JSON.stringify(x)) +
+              "</li>",
+          )
+          .join("") +
+        "</ul>";
+      function vDev() {
+        const { j, cats, al, est } = prep(),
+          m = pack.metricas,
+          f = pack.ficha,
+          fi = f.items_cierre || {};
+        const catsH = cats
+          .map(
+            (c) =>
+              `<details${c.si < c.n ? " open" : ""} class="card"><summary>${esc(c.c)}: ${cnt(c)}</summary><ul>${c.a.map((i) => `<li>${i.aplica === false ? "— No aplica" : ICO[E(i)]} — ${esc(i.item)}${i.comentario ? "<br><small>" + esc(i.comentario) + "</small>" : ""}</li>`).join("")}</ul></details>`,
+          )
+          .join("");
+        const cj = j.cierre || {},
+          ec = pack.cierre || {};
+        const escrita = Object.keys(ec)
+          .map(
+            (k) =>
+              `<li><b>${CL[k] || k}:</b> ${esc(dtv(k, ec[k]))}${cj[k] && cj[k].comentario ? "<br><small>" + esc(cj[k].comentario) + "</small>" : ""}</li>`,
+          )
+          .join("");
+        const er = ((j.idioma || {}).errores || [])
+          .map(
+            (e) =>
+              `<li>«${esc(e.fragmento_original)}» → <b>${esc(e.correccion)}</b><br><small>${esc(e.aviso)}</small></li>`,
+          )
+          .join("");
+        const tr = pack.transcripcion
+          .map(
+            (t) =>
+              `<li><b>${t.quien === "usuario" ? "Arzt" : "Patient"}:</b> ${esc(t.texto)}</li>`,
+          )
+          .join("");
+        render(`${AVISO ? '<div class="card warn">' + esc(AVISO) + "</div>" : ""}<h1 class="big">Fall</h1><p><b>${esc(ctx())}</b></p><div class="card">${caseHtml((f.variacion || {}).nombre, f.explicitos)}</div>
+      <h2>Referenz</h2><div class="card">${esc(f.especialidad)} · ${esc(TIPO[f.tipo_paciente] || f.tipo_paciente)}<br><b>Referenz:</b> ${esc(fi.diagnostico)}<br><small>Differenzialdiagnosen: ${esc((fi.diagnosticos_diferenciales || []).map((x) => x.diagnostico).join("; "))}</small></div>
+      <h2>Síntomas de alarma del paciente</h2><ul>${al.map((a) => `<li>${esc(a.sintoma)} <b>${est(a)}</b>${a.comentario ? "<br><small>" + esc(a.comentario) + "</small>" : ""}</li>`).join("")}</ul>
+      <h2>Resultados</h2><div class="card"><b>Obtención de información:</b> ${m.oi_porcentaje == null ? "—" : m.oi_porcentaje + " %"} (${esc(m.oi_etiqueta || "—")})${m.oi_excluidos ? " <small>(" + m.oi_excluidos + " ítems excluidos por no aplicar)</small>" : ""}<br><b>Anamnesis escrita:</b> ${esc(m.cierre_etiqueta)}<br><small>Puntuaciones orientativas generadas por IA.</small></div>
+      <h2>Ítems por categoría</h2>${catsH}<p><small>${esc((j.oi || {}).claridad)}</small></p>
       <h2>Anamnesis escrita</h2><ul>${escrita}</ul>
       <h2>Transcripción</h2><ul>${tr}</ul>
-      <h2>Corrección lingüística</h2><p>${esc((j.idioma||{}).comentario)}</p><ul>${er}</ul>
+      <h2>Corrección lingüística</h2><p>${esc((j.idioma || {}).comentario)}</p><ul>${er}</ul>
       <h2>Fortalezas</h2>${ul(j.fortalezas)}<h2>Debilidades</h2>${ul(j.debilidades)}<h2>Sugerencias</h2>${ul(j.sugerencias)}
       <p><button id="dl">Descargar informe (.txt)</button><button class="s" id="nw">Nueva sesión</button></p>`);
-        $('#dl').onclick=descargar;$('#nw').onclick=vSetup;
+        $("#dl").onclick = descargar;
+        $("#nw").onclick = vSetup;
       }
-      function descargar(){
-        const{j,cats,al,est}=prep(),m=pack.metricas,f=pack.ficha,fi=f.items_cierre||{},c=pack.cierre||{},L=[],P=(...a)=>L.push(...a);
-        const ex=f.explicitos||{};
-        P('INFORME SIMULADOR FSP',cab(),'Informe descargado: '+fecha(new Date().toISOString()),...(AVISO?['',AVISO]:[]),'','FALL','Patient: '+(f.variacion||{}).nombre,...Object.keys(ex).map(k=>(LAB[k]||k)+': '+(ex[k]==='SIN DATOS'?'keine Angaben':ex[k])),'',
-         'REFERENZ',f.especialidad+' | '+(TIPO[f.tipo_paciente]||f.tipo_paciente),'Referenz: '+fi.diagnostico,'Differenzialdiagnosen: '+(fi.diagnosticos_diferenciales||[]).map(x=>x.diagnostico).join('; '),'',
-         'SÍNTOMAS DE ALARMA DEL PACIENTE',...al.map(a=>'- '+a.sintoma+' ['+est(a)+']'),'',
-         'RESULTADOS','Obtención de información: '+(m.oi_porcentaje==null?'-':m.oi_porcentaje+' %')+' ('+m.oi_etiqueta+')','Anamnesis escrita: '+m.cierre_etiqueta,'',
-         'ÍTEMS POR CATEGORÍA');
-        cats.forEach(x=>{P('',x.c+': '+cnt(x));x.a.forEach(i=>P('  '+(i.aplica===false?'[-] ':{si:'[x] ',parcial:'[~] ',no:'[ ] '}[E(i)])+i.item+(i.comentario?' - '+i.comentario:'')))});
-        P('','ANAMNESIS ESCRITA',...Object.keys(c).map(k=>(CL[k]||k)+': '+dtv(k,c[k])),'',
-         'TRANSCRIPCIÓN',...pack.transcripcion.map(x=>(x.quien==='usuario'?'Arzt: ':'Patient: ')+x.texto),'',
-         'CORRECCIÓN LINGÜÍSTICA',(j.idioma||{}).comentario||'',...((j.idioma||{}).errores||[]).map(e=>'- "'+e.fragmento_original+'" -> '+e.correccion),'',
-         'FORTALEZAS',...(j.fortalezas||[]).map(x=>'- '+x),'DEBILIDADES',...(j.debilidades||[]).map(x=>'- '+x),'SUGERENCIAS',...(j.sugerencias||[]).map(x=>'- '+x),'',
-         'REFLEXIÓN METACOGNITIVA','Autoevaluación: '+(NIV[meta.p1-1]||[])[1],'Lo que más costó: '+meta.p2,'Qué haría distinto: '+meta.p3);
-        const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([L.join('\n')],{type:'text/plain;charset=utf-8'}));a.download='informe-FSP.txt';a.click();
+      function descargar() {
+        const { j, cats, al, est } = prep(),
+          m = pack.metricas,
+          f = pack.ficha,
+          fi = f.items_cierre || {},
+          c = pack.cierre || {},
+          L = [],
+          P = (...a) => L.push(...a);
+        const ex = f.explicitos || {};
+        P(
+          "INFORME SIMULADOR FSP",
+          cab(),
+          "Informe descargado: " + fecha(new Date().toISOString()),
+          ...(AVISO ? ["", AVISO] : []),
+          "",
+          "FALL",
+          ctx(),
+          "Patient: " + (f.variacion || {}).nombre,
+          ...Object.keys(ex).map(
+            (k) =>
+              (LAB[k] || k) +
+              ": " +
+              (ex[k] === "SIN DATOS" ? "keine Angaben" : ex[k]),
+          ),
+          "",
+          "REFERENZ",
+          f.especialidad + " | " + (TIPO[f.tipo_paciente] || f.tipo_paciente),
+          "Referenz: " + fi.diagnostico,
+          "Differenzialdiagnosen: " +
+            (fi.diagnosticos_diferenciales || [])
+              .map((x) => x.diagnostico)
+              .join("; "),
+          "",
+          "SÍNTOMAS DE ALARMA DEL PACIENTE",
+          ...al.map((a) => "- " + a.sintoma + " [" + est(a) + "]"),
+          "",
+          "RESULTADOS",
+          "Obtención de información: " +
+            (m.oi_porcentaje == null ? "-" : m.oi_porcentaje + " %") +
+            " (" +
+            m.oi_etiqueta +
+            ")",
+          "Anamnesis escrita: " + m.cierre_etiqueta,
+          "",
+          "ÍTEMS POR CATEGORÍA",
+        );
+        cats.forEach((x) => {
+          P("", x.c + ": " + cnt(x));
+          x.a.forEach((i) =>
+            P(
+              "  " +
+                (i.aplica === false
+                  ? "[-] "
+                  : { si: "[x] ", parcial: "[~] ", no: "[ ] " }[E(i)]) +
+                i.item +
+                (i.comentario ? " - " + i.comentario : ""),
+            ),
+          );
+        });
+        P(
+          "",
+          "ANAMNESIS ESCRITA",
+          ...Object.keys(c).map((k) => (CL[k] || k) + ": " + dtv(k, c[k])),
+          "",
+          "TRANSCRIPCIÓN",
+          ...pack.transcripcion.map(
+            (x) => (x.quien === "usuario" ? "Arzt: " : "Patient: ") + x.texto,
+          ),
+          "",
+          "CORRECCIÓN LINGÜÍSTICA",
+          (j.idioma || {}).comentario || "",
+          ...((j.idioma || {}).errores || []).map(
+            (e) => '- "' + e.fragmento_original + '" -> ' + e.correccion,
+          ),
+          "",
+          "FORTALEZAS",
+          ...(j.fortalezas || []).map((x) => "- " + x),
+          "DEBILIDADES",
+          ...(j.debilidades || []).map((x) => "- " + x),
+          "SUGERENCIAS",
+          ...(j.sugerencias || []).map((x) => "- " + x),
+          "",
+          "REFLEXIÓN METACOGNITIVA",
+          "Autoevaluación: " + (NIV[meta.p1 - 1] || [])[1],
+          "Lo que más costó: " + meta.p2,
+          "Qué haría distinto: " + meta.p3,
+        );
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(
+          new Blob([L.join("\n")], { type: "text/plain;charset=utf-8" }),
+        );
+        a.download = "informe-FSP.txt";
+        a.click();
       }
       vLogin();
     </script>

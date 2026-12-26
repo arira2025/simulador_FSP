@@ -855,7 +855,7 @@
       <h2>Transcripción</h2><ul>${tr}</ul>
       <h2>Corrección lingüística</h2><p>${esc((j.idioma || {}).comentario)}</p><ul>${er}</ul>
       <h2>Fortalezas</h2>${ul(j.fortalezas)}<h2>Debilidades</h2>${ul(j.debilidades)}<h2>Sugerencias</h2>${ul(j.sugerencias)}
-       <p><button id="dl">Descargar informe (.txt)</button><button class="s" id="nw">Nueva sesión</button><button class="s" id="es">Ver en español</button></p><p style="font-size:1.4em;font-weight:bold">⚠ La traducción al español NO se incluye en el informe descargado. Solo se ve en esta pantalla.</p>`);
+      <p><button id="dl">Descargar informe (.txt)</button><button class="s" id="nw">Nueva sesión</button><button class="s" id="es">Ver en español</button></p>`);
         $("#dl").onclick = descargar;
         $("#nw").onclick = vSetup;
         $("#es").onclick = verES;
@@ -869,7 +869,7 @@
           b.textContent = "Ver en español";
           return;
         }
-        b.remove();
+         b.parentNode.insertAdjacentHTML("afterend", '<p style="font-size:1.4em;font-weight:bold">⚠ La traducción al español NO se incluye en el informe descargado. Solo se ve en esta pantalla.</p>'); b.remove();
         const w = document.createTreeWalker(app, NodeFilter.SHOW_TEXT),
           nodos = [];
         while (w.nextNode()) nodos.push(w.currentNode);

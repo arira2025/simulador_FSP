@@ -319,7 +319,7 @@
       <li>Usa Chrome y permite el micrófono. Pulsa «Sprechen», haz tu pregunta y pulsa de nuevo para enviarla. El paciente te responde en voz alta.</li>
       <li>«Wiederholen» es <b>opcional</b>: solo úsalo si quieres volver a escuchar lo último que dijo el paciente. No es obligatorio escucharlo de nuevo.</li>
       <li>La voz del paciente la genera tu navegador y puede no coincidir con su género. No es un dato del caso.</li>
-      <li>Tienes 15 minutos en consultorio y 10 en urgencias. Un cartel te avisa cuando quedan 5.</li>
+      <li>Tienes 15 minutos en consultorio y 10 en urgencias. Un cartel te avisa cuando quedan 5. La anamnesis escrita no tiene límite de tiempo.</li>
       <li>No se muestra la transcripción durante la sesión: aparece en la devolución.</li>
       <li>Con «Beenden» pasas a la anamnesis escrita, y luego a la reflexión y la devolución.</li></ul></details>
       <div class="card"><b>Tipo de paciente</b>${radios("t", [
@@ -855,9 +855,33 @@
       <h2>Transcripción</h2><ul>${tr}</ul>
       <h2>Corrección lingüística</h2><p>${esc((j.idioma || {}).comentario)}</p><ul>${er}</ul>
       <h2>Fortalezas</h2>${ul(j.fortalezas)}<h2>Debilidades</h2>${ul(j.debilidades)}<h2>Sugerencias</h2>${ul(j.sugerencias)}
-      <p><button id="dl">Descargar informe (.txt)</button><button class="s" id="nw">Nueva sesión</button></p>`);
+       <p><button id="dl">Descargar informe (.txt)</button><button class="s" id="nw">Nueva sesión</button><button class="s" id="es">Ver en español</button></p>`);
         $("#dl").onclick = descargar;
         $("#nw").onclick = vSetup;
+        $("#es").onclick = verES;
+      }
+
+      async function verES(e) {
+        const b = e.target;
+        b.textContent = "Traduciendo…";
+        const r = await call("traducir", { sesion_id: S.sesion_id }, b);
+        if (!r.ok) {
+          b.textContent = "Ver en español";
+          return;
+        }
+        b.remove();
+        const w = document.createTreeWalker(app, NodeFilter.SHOW_TEXT),
+          nodos = [];
+        while (w.nextNode()) nodos.push(w.currentNode);
+        nodos.forEach((n) => {
+          const t = n.textContent.trim(),
+            es = r.es[t] || r.es[t.split(" — ").pop()];
+          if (!es) return;
+          const s = document.createElement("span");
+          s.style.cssText = "display:block;font-style:italic";
+          s.textContent = "ES: " + es;
+          n.parentNode.insertBefore(s, n.nextSibling);
+        });
       }
       function descargar() {
         const { j, cats, al, est } = prep(),

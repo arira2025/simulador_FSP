@@ -876,7 +876,7 @@
         nodos.forEach((n) => {
           const t = n.textContent.trim(),
             es = r.es[t] || r.es[t.split(" — ").pop()];
-          if (!es) return;
+            if (!es || t.endsWith(es)) return;
           const s = document.createElement("span");
           s.style.cssText = "display:block;font-style:italic";
           s.textContent = "ES: " + es;
@@ -945,7 +945,7 @@
         P(
           "",
           "ANAMNESIS ESCRITA",
-          ...Object.keys(c).map((k) => (CL[k] || k) + ": " + dtv(k, c[k])),
+               ...Object.keys(c).map((k) => (CL[k] || k) + ": " + dtv(k, c[k]) + ((j.cierre || {})[k] && j.cierre[k].comentario ? "\n  Bewertung: " + j.cierre[k].comentario : "")),
           "",
           "TRANSCRIPCIÓN",
           ...pack.transcripcion.map(

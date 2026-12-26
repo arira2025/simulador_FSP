@@ -269,8 +269,8 @@
 
       function vLogin() {
         render(
-          `<h1>Simulador de Fachsprachprüfung</h1><div class="card"><label for="c">Código de acceso</label><input id="c" type="password" autocomplete="off"><p><button id="go">Ingresar</button></p></div>`,
-        );
+          `<h1>Simulador de Fachsprachprüfung</h1><div class="card"><label for="c">Código de acceso</label><input id="c" type="password" autocomplete="off"><label class="r"><input type="checkbox" onchange="document.getElementById('c').type=this.checked?'text':'password'"> Mostrar código</label><p><button id="go">Ingresar</button></p></div>`,
+           );
         $("#go").onclick = async (e) => {
           code = $("#c").value.trim();
           if (!code) return;
